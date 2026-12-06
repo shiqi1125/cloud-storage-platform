@@ -1,0 +1,41 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: search-service
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 500
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+  ai:
+    mcp:
+      server:
+        name: cloudstore-files
+        version: 0.1.0
+        type: SYNC
+        sse-endpoint: /mcp/sse
+        sse-message-endpoint: /mcp/message
+
+search:
+  opensearch-host: ${OPENSEARCH_HOST:localhost}
+  opensearch-port: ${OPENSEARCH_PORT:9200}
+  opensearch-scheme: ${OPENSEARCH_SCHEME:http}
+  index: files-v1
+  shards: 3
+  replicas: 1
+  max-page-size: 100
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

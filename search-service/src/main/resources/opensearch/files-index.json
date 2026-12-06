@@ -1,0 +1,54 @@
+{
+  "settings": {
+    "number_of_shards": 3,
+    "number_of_replicas": 1,
+    "refresh_interval": "1s",
+    "analysis": {
+      "analyzer": {
+        "name_prefix": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding", "name_edge_ngram"]
+        },
+        "name_search": {
+          "type": "custom",
+          "tokenizer": "standard",
+          "filter": ["lowercase", "asciifolding"]
+        },
+        "folder_path": {
+          "type": "custom",
+          "tokenizer": "path_hierarchy"
+        }
+      },
+      "filter": {
+        "name_edge_ngram": { "type": "edge_ngram", "min_gram": 2, "max_gram": 20 }
+      }
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "properties": {
+      "id":           { "type": "keyword" },
+      "tenant_id":    { "type": "keyword" },
+      "folder_id":    { "type": "keyword" },
+      "folder_path":  {
+        "type": "keyword",
+        "fields": { "tree": { "type": "text", "analyzer": "folder_path", "search_analyzer": "keyword" } }
+      },
+      "name": {
+        "type": "text",
+        "analyzer": "name_search",
+        "fields": {
+          "prefix":  { "type": "text", "analyzer": "name_prefix", "search_analyzer": "name_search" },
+          "keyword": { "type": "keyword", "ignore_above": 256 }
+        }
+      },
+      "content_type": { "type": "keyword" },
+      "size_bytes":   { "type": "long" },
+      "version":      { "type": "integer" },
+      "created_by":   { "type": "keyword" },
+      "updated_at":   { "type": "date" },
+      "content":      { "type": "text", "analyzer": "english" }
+    }
+  }
+}

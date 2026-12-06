@@ -1,0 +1,32 @@
+{
+  "name": "storage-files-cdc",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "plugin.name": "pgoutput",
+    "publication.name": "cloudstore_files",
+    "publication.autocreate.mode": "disabled",
+    "slot.name": "cloudstore_files_slot",
+    "database.hostname": "${DB_HOST}",
+    "database.port": "5432",
+    "database.user": "${CDC_USER}",
+    "database.password": "${CDC_PASSWORD}",
+    "database.dbname": "storage",
+    "topic.prefix": "cdc.storage",
+    "table.include.list": "public.files",
+    "snapshot.mode": "initial",
+    "heartbeat.interval.ms": "10000",
+    "tombstones.on.delete": "true",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false",
+    "time.precision.mode": "connect",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.delete.handling.mode": "rewrite",
+    "transforms.unwrap.add.fields": "op,source.ts_ms",
+    "topic.creation.default.replication.factor": "3",
+    "topic.creation.default.partitions": "6",
+    "topic.creation.default.cleanup.policy": "compact"
+  }
+}
