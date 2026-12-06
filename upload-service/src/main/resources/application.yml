@@ -1,0 +1,34 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: upload-service
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+upload:
+  bucket: ${S3_BUCKET:cloudstore-files}
+  region: ${AWS_REGION:us-west-2}
+  endpoint: ${S3_ENDPOINT:}
+  metadata-url: ${METADATA_URI:http://metadata-service:8082}
+  part-sizing: adaptive
+  fixed-part-size: 16MB
+  min-part-size: 8MB
+  max-parts: 10000
+  max-file-size: 20GB
+  session-ttl: 24h
+  presign-ttl: 30m
+  lock-lease: 2m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
