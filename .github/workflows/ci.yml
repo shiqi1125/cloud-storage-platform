@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Build and test
+        run: mvn -B verify
+
+  images:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        module: [gateway-service, auth-service, metadata-service, upload-service,
+                 share-service, search-service, indexer-service]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          build-args: MODULE=${{ matrix.module }}
+          tags: cloudstore/${{ matrix.module }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.module }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.module }}
+
+  deploy-config:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint and render the chart
+        run: |
+          helm lint deploy/helm/cloudstore
+          helm template cloudstore deploy/helm/cloudstore -f deploy/helm/cloudstore/values-staging.yaml > /dev/null
+          helm template cloudstore deploy/helm/cloudstore -f deploy/helm/cloudstore/values-prod.yaml > /dev/null
+      - name: Lint Ansible
+        run: |
+          pip install ansible-lint
+          cd deploy/ansible && ansible-galaxy collection install -r requirements.yml && ansible-lint site.yml
+      - uses: hashicorp/setup-terraform@v3
+      - name: Validate Terraform
+        run: |
+          terraform -chdir=deploy/terraform init -backend=false
+          terraform -chdir=deploy/terraform validate
