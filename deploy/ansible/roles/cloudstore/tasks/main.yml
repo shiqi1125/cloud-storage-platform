@@ -23,7 +23,7 @@
 
 - name: Copy the chart to the control plane
   ansible.posix.synchronize:
-    src: "{{ chart_path }}/"
+    src: "{{ cloudstore_chart_path }}/"
     dest: /opt/cloudstore/chart/
     delete: true
 
@@ -39,14 +39,14 @@
         tag: "{{ image_tag }}"
     atomic: true
     wait: true
-    wait_timeout: "{{ helm_timeout }}"
+    wait_timeout: "{{ cloudstore_helm_timeout }}"
 
 - name: Smoke test through the gateway (API server service proxy)
   ansible.builtin.command: >
     kubectl get --raw
     /api/v1/namespaces/{{ app_namespace }}/services/gateway-service:8080/proxy/actuator/health/readiness
-  register: health
+  register: cloudstore_health
   retries: 12
   delay: 5
-  until: health.rc == 0 and '"UP"' in health.stdout
+  until: cloudstore_health.rc == 0 and '"UP"' in cloudstore_health.stdout
   changed_when: false

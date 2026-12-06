@@ -1,6 +1,7 @@
 - name: Disable swap now
   ansible.builtin.command: swapoff -a
   when: ansible_swaptotal_mb > 0
+  changed_when: true
 
 - name: Disable swap on boot
   ansible.builtin.replace:
@@ -21,7 +22,7 @@
     value: "{{ item.value }}"
     sysctl_file: /etc/sysctl.d/99-kubernetes.conf
     reload: true
-  loop: "{{ sysctl_settings | dict2items }}"
+  loop: "{{ common_sysctl_settings | dict2items }}"
 
 - name: Base packages
   ansible.builtin.apt:

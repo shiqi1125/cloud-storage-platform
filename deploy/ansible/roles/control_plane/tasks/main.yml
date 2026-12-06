@@ -1,7 +1,7 @@
 - name: Check whether the cluster is already initialized
   ansible.builtin.stat:
     path: /etc/kubernetes/admin.conf
-  register: admin_conf
+  register: control_plane_admin_conf
 
 - name: Render kubeadm config
   ansible.builtin.template:
@@ -9,11 +9,12 @@
     dest: /etc/kubernetes/kubeadm-config.yaml
     mode: "0600"
 
-- name: kubeadm init
+- name: Run kubeadm init
   ansible.builtin.command: kubeadm init --config /etc/kubernetes/kubeadm-config.yaml --upload-certs
-  when: not admin_conf.stat.exists
+  changed_when: true
+  when: not control_plane_admin_conf.stat.exists
 
-- name: kubeconfig for the admin user
+- name: Install kubeconfig for the admin user
   ansible.builtin.copy:
     src: /etc/kubernetes/admin.conf
     dest: "/home/{{ ansible_user }}/.kube/config"
@@ -21,7 +22,7 @@
     owner: "{{ ansible_user }}"
     mode: "0600"
 
-- name: kubeconfig for root (used by later roles)
+- name: Create root kubeconfig directory (used by later roles)
   ansible.builtin.file:
     path: /root/.kube
     state: directory
@@ -36,14 +37,14 @@
 - name: Install Calico networking
   ansible.builtin.command: >
     kubectl apply -f https://raw.githubusercontent.com/projectcalico/calico/v3.28.1/manifests/calico.yaml
-  register: calico
-  changed_when: "'created' in calico.stdout or 'configured' in calico.stdout"
+  register: control_plane_calico
+  changed_when: "'created' in control_plane_calico.stdout or 'configured' in control_plane_calico.stdout"
 
 - name: Create a join command for workers
   ansible.builtin.command: kubeadm token create --print-join-command --ttl 30m
-  register: join_cmd
+  register: control_plane_join_cmd
   changed_when: false
 
 - name: Share the join command
   ansible.builtin.set_fact:
-    kubeadm_join: "{{ join_cmd.stdout }}"
+    control_plane_join_command: "{{ control_plane_join_cmd.stdout }}"

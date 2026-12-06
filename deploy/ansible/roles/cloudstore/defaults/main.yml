@@ -1,2 +1,2 @@
-chart_path: "{{ playbook_dir }}/../helm/cloudstore"
-helm_timeout: 10m
+cloudstore_chart_path: "{{ playbook_dir }}/../helm/cloudstore"
+cloudstore_helm_timeout: 10m

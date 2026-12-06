@@ -15,7 +15,7 @@
     - { name: metrics-server, url: "https://kubernetes-sigs.github.io/metrics-server/" }
     - { name: prometheus-community, url: "https://prometheus-community.github.io/helm-charts" }
 
-- name: AWS cloud controller and load balancer controller (provisions the ALB)
+- name: Install AWS Load Balancer Controller (provisions the ALB)
   kubernetes.core.helm:
     name: aws-load-balancer-controller
     chart_ref: eks/aws-load-balancer-controller
@@ -25,13 +25,13 @@
       region: "{{ aws_region }}"
       vpcId: "{{ vpc_id | default(omit) }}"
 
-- name: metrics-server (needed by the HPAs)
+- name: Install metrics-server (needed by the HPAs)
   kubernetes.core.helm:
     name: metrics-server
     chart_ref: metrics-server/metrics-server
     release_namespace: kube-system
 
-- name: Prometheus and Grafana
+- name: Install Prometheus and Grafana
   kubernetes.core.helm:
     name: monitoring
     chart_ref: prometheus-community/kube-prometheus-stack
