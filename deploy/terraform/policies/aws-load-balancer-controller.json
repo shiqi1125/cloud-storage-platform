@@ -1,0 +1,23 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": [
+        "ec2:Describe*",
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateTags",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:DeleteSecurityGroup",
+        "elasticloadbalancing:*",
+        "acm:ListCertificates",
+        "acm:DescribeCertificate",
+        "iam:CreateServiceLinkedRole",
+        "wafv2:GetWebACLForResource",
+        "shield:GetSubscriptionState"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

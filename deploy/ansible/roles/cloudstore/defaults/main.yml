@@ -1,0 +1,2 @@
+chart_path: "{{ playbook_dir }}/../helm/cloudstore"
+helm_timeout: 10m

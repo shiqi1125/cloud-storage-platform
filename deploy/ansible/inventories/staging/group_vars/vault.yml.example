@@ -1,0 +1,4 @@
+# Copy to vault.yml and encrypt: ansible-vault encrypt vault.yml
+vault_jwt_secret: change-me-at-least-32-characters-long
+vault_db_user: cloudstore
+vault_db_password: change-me

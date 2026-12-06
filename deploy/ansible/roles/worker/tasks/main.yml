@@ -1,0 +1,19 @@
+- name: Check whether this node already joined
+  ansible.builtin.stat:
+    path: /etc/kubernetes/kubelet.conf
+  register: kubelet_conf
+
+- name: Join the cluster
+  ansible.builtin.command: "{{ hostvars[groups['control_plane'][0]].kubeadm_join }}"
+  when: not kubelet_conf.stat.exists
+
+- name: Wait until the node is Ready
+  ansible.builtin.command: >
+    kubectl get node {{ ansible_hostname }}
+    -o jsonpath='{.status.conditions[?(@.type=="Ready")].status}'
+  delegate_to: "{{ groups['control_plane'][0] }}"
+  register: ready
+  until: ready.stdout == "True"
+  retries: 30
+  delay: 10
+  changed_when: false

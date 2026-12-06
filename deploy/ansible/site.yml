@@ -1,0 +1,28 @@
+# Provisions a Kubernetes cluster on fresh Ubuntu hosts and deploys CloudStore.
+#   ansible-playbook -i inventories/staging/hosts.ini site.yml --ask-vault-pass
+- name: Prepare every node
+  hosts: k8s
+  become: true
+  roles:
+    - common
+    - containerd
+    - kubernetes
+
+- name: Initialize the control plane
+  hosts: control_plane
+  become: true
+  roles:
+    - control_plane
+
+- name: Join workers
+  hosts: workers
+  become: true
+  roles:
+    - worker
+
+- name: Cluster add-ons and application
+  hosts: control_plane[0]
+  become: true
+  roles:
+    - addons
+    - cloudstore

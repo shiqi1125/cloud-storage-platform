@@ -1,0 +1,52 @@
+- name: Application namespace
+  kubernetes.core.k8s:
+    api_version: v1
+    kind: Namespace
+    name: "{{ app_namespace }}"
+    state: present
+
+- name: Application secrets from vault
+  kubernetes.core.k8s:
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Secret
+      metadata:
+        name: cloudstore-secrets
+        namespace: "{{ app_namespace }}"
+      type: Opaque
+      stringData:
+        JWT_SECRET: "{{ vault_jwt_secret }}"
+        DB_USER: "{{ vault_db_user }}"
+        DB_PASSWORD: "{{ vault_db_password }}"
+  no_log: true
+
+- name: Copy the chart to the control plane
+  ansible.posix.synchronize:
+    src: "{{ chart_path }}/"
+    dest: /opt/cloudstore/chart/
+    delete: true
+
+- name: Install or upgrade CloudStore
+  kubernetes.core.helm:
+    name: cloudstore
+    chart_ref: /opt/cloudstore/chart
+    release_namespace: "{{ app_namespace }}"
+    values_files:
+      - "/opt/cloudstore/chart/{{ helm_values_file }}"
+    values:
+      image:
+        tag: "{{ image_tag }}"
+    atomic: true
+    wait: true
+    wait_timeout: "{{ helm_timeout }}"
+
+- name: Smoke test through the gateway (API server service proxy)
+  ansible.builtin.command: >
+    kubectl get --raw
+    /api/v1/namespaces/{{ app_namespace }}/services/gateway-service:8080/proxy/actuator/health/readiness
+  register: health
+  retries: 12
+  delay: 5
+  until: health.rc == 0 and '"UP"' in health.stdout
+  changed_when: false

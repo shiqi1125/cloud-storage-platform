@@ -1,0 +1,7 @@
+# Application-only rollout on an existing cluster (used by CI for releases).
+#   ansible-playbook deploy-app.yml -e image_tag=1.4.2
+- name: Deploy CloudStore
+  hosts: control_plane[0]
+  become: true
+  roles:
+    - cloudstore

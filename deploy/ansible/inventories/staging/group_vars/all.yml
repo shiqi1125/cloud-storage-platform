@@ -1,0 +1,13 @@
+env_name: staging
+kubernetes_version: "1.30"
+pod_cidr: 192.168.0.0/16
+service_cidr: 10.96.0.0/12
+cluster_name: cloudstore-staging
+aws_region: us-west-2
+
+helm_values_file: values-staging.yaml
+image_tag: staging
+app_namespace: cloudstore
+
+# Secrets come from ansible-vault (inventories/<env>/group_vars/vault.yml):
+#   vault_jwt_secret, vault_db_user, vault_db_password

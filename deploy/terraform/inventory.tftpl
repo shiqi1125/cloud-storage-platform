@@ -1,0 +1,14 @@
+[control_plane]
+cp-1 ansible_host=${control_plane}
+
+[workers]
+%{ for i, ip in workers ~}
+worker-${i + 1} ansible_host=${ip}
+%{ endfor ~}
+
+[k8s:children]
+control_plane
+workers
+
+[k8s:vars]
+ansible_user=ubuntu
