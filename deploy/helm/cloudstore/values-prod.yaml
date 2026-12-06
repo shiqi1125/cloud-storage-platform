@@ -1,0 +1,7 @@
+config:
+  S3_BUCKET: cloudstore-files-prod
+defaults:
+  replicas: 3
+  autoscaling:
+    minReplicas: 3
+    maxReplicas: 12

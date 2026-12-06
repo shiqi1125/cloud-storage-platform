@@ -1,0 +1,78 @@
+image:
+  registry: ""            # e.g. 123456789012.dkr.ecr.us-west-2.amazonaws.com
+  repositoryPrefix: cloudstore
+  tag: latest
+  pullPolicy: IfNotPresent
+
+# Shared, non-secret configuration rendered into one ConfigMap.
+config:
+  AWS_REGION: us-west-2
+  S3_BUCKET: cloudstore-files
+  DB_HOST: postgres.data.svc.cluster.local
+  REDIS_HOST: redis-master.data.svc.cluster.local
+  KAFKA_BOOTSTRAP: kafka.data.svc.cluster.local:9092
+  OPENSEARCH_HOST: opensearch.data.svc.cluster.local
+  PUBLIC_BASE_URL: https://files.example.com/s/
+
+# Secret with JWT_SECRET, DB_USER, DB_PASSWORD; created by Ansible from vault.
+existingSecret: cloudstore-secrets
+
+serviceAccount:
+  # IAM role for service accounts (S3 access), set per environment.
+  roleArn: ""
+
+ingress:
+  enabled: true
+  host: files.example.com
+  certificateArn: ""
+  # AWS Load Balancer Controller provisions an internet-facing ALB.
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP": 80}, {"HTTPS": 443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/healthcheck-path: /actuator/health/readiness
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=120
+
+defaults:
+  replicas: 2
+  resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1Gi }
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+services:
+  gateway-service:
+    port: 8080
+    public: true
+    autoscaling: { maxReplicas: 10 }
+  auth-service:
+    port: 8081
+    env: { DB_NAME: auth }
+  metadata-service:
+    port: 8082
+    env: { DB_NAME: storage }
+    # internal API callers only, see networkpolicy.yaml
+    allowFrom: [gateway-service, upload-service, share-service]
+  upload-service:
+    port: 8083
+    env: { METADATA_URI: "http://metadata-service:8082" }
+  share-service:
+    port: 8084
+    env: { DB_NAME: share, METADATA_URI: "http://metadata-service:8082" }
+  search-service:
+    port: 8085
+    resources:
+      requests: { cpu: 250m, memory: 768Mi }
+      limits: { memory: 1536Mi }
+  indexer-service:
+    port: 8086
+    replicas: 2
+    resources:
+      requests: { cpu: 500m, memory: 1Gi }
+      limits: { memory: 2Gi }
+    autoscaling: { maxReplicas: 8, targetCPUUtilizationPercentage: 60 }

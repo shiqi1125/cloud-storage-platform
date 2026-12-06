@@ -1,0 +1,16 @@
+{{- range $name, $raw := .Values.services }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "cloudstore.labels" $ | nindent 4 }}
+    {{- include "cloudstore.selector" $name | nindent 4 }}
+spec:
+  selector: {{- include "cloudstore.selector" $name | nindent 4 }}
+  ports:
+    - name: http
+      port: {{ $raw.port }}
+      targetPort: http
+{{- end }}

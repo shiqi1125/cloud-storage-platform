@@ -1,0 +1,12 @@
+image:
+  tag: staging
+config:
+  S3_BUCKET: cloudstore-files-staging
+  PUBLIC_BASE_URL: https://files.staging.example.com/s/
+ingress:
+  host: files.staging.example.com
+defaults:
+  replicas: 1
+  autoscaling:
+    minReplicas: 1
+    maxReplicas: 3

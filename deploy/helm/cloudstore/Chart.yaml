@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cloudstore
+description: Multi-tenant cloud storage platform (gateway, auth, metadata, upload, share, search, indexer)
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
