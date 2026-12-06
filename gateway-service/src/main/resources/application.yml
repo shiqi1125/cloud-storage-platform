@@ -1,0 +1,78 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+  cloud:
+    gateway:
+      httpclient:
+        connect-timeout: 2000
+        response-timeout: 30s
+      default-filters:
+        - name: RequestRateLimiter
+          args:
+            key-resolver: "#{@tenantKeyResolver}"
+            redis-rate-limiter.replenishRate: ${RATE_LIMIT_RPS:50}
+            redis-rate-limiter.burstCapacity: ${RATE_LIMIT_BURST:100}
+            redis-rate-limiter.requestedTokens: 1
+      routes:
+        - id: auth
+          uri: ${AUTH_URI:http://auth-service:8081}
+          predicates:
+            - Path=/api/auth/**,/api/tenants/**
+          filters:
+            - StripPrefix=1
+        - id: metadata
+          uri: ${METADATA_URI:http://metadata-service:8082}
+          predicates:
+            - Path=/api/folders/**,/api/files/**,/api/trash/**,/api/quota/**
+          filters:
+            - StripPrefix=1
+            - name: Retry
+              args:
+                retries: 2
+                methods: GET
+                statuses: BAD_GATEWAY,SERVICE_UNAVAILABLE
+        - id: upload
+          uri: ${UPLOAD_URI:http://upload-service:8083}
+          predicates:
+            - Path=/api/uploads/**
+          filters:
+            - StripPrefix=1
+        - id: share
+          uri: ${SHARE_URI:http://share-service:8084}
+          predicates:
+            - Path=/api/shares/**,/api/downloads/**
+          filters:
+            - StripPrefix=1
+        - id: search
+          uri: ${SEARCH_URI:http://search-service:8085}
+          predicates:
+            - Path=/api/search/**,/api/mcp/**
+          filters:
+            - StripPrefix=1
+
+gateway:
+  jwt-secret: ${JWT_SECRET}
+  token-ttl: 15m
+  public-paths:
+    - /api/auth/login
+    - /api/auth/register
+    - /api/auth/refresh
+    - /api/shares/public/**
+    - /actuator/health/**
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
